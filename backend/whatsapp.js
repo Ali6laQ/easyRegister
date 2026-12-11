@@ -20,6 +20,14 @@ client.on('qr', async (qr) => {
     currentQrDataUrl = await QRCode.toDataURL(qr);
 });
 
+client.on('authenticated', () => {
+    console.log('🔐 تم التحقق من الجلسة بنجاح! جاري تحميل المحادثات...');
+});
+
+client.on('loading_screen', (percent, message) => {
+    console.log(`⏳ جاري التحميل: ${percent}% - ${message}`);
+});
+
 client.on('ready', () => {
     whatsappStatus = 'connected';
     currentQrDataUrl = null;
