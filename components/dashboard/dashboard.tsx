@@ -26,8 +26,8 @@ function mapCourseFromServer(c: any): Course {
 
 export function Dashboard() {
   const [tab, setTab] = useState<TabId>('courses')
-  const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES)
-  const [selectedId, setSelectedId] = useState(INITIAL_COURSES[0].id)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [selectedId, setSelectedId] = useState('')
   const [connected, setConnected] = useState(true)
   const [settings, setSettings] = useState<SafetySettings>({ randomDelay: true, dailyLimit: 20 })
   const [dailyUsed, setDailyUsed] = useState(12)
@@ -42,6 +42,23 @@ export function Dashboard() {
     if (toastTimer.current) clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToast(null), 2600)
   }, [])
+
+  const loadCourses = useCallback(async () => {
+    try {
+      const data = await api.getCourses()
+      const mapped = data.map(mapCourseFromServer)
+      setCourses(mapped)
+      if (mapped.length > 0) {
+        setSelectedId((prev) => prev || mapped[0].id)
+      }
+    } catch (err: any) {
+      notify(err.message || 'تعذّر الاتصال بالسيرفر')
+    }
+  }, [notify])
+
+  useEffect(() => {
+    loadCourses()
+  }, [loadCourses])
 
   useEffect(() => {
     return () => {
@@ -63,23 +80,34 @@ export function Dashboard() {
     notify('تم قطع اتصال واتساب')
   }
 
-  function handleCreateCourse(input: { name: string; menGroup: string; womenGroup: string }) {
-    const id = `crs_${Math.random().toString(16).slice(2, 8)}`
-    const course: Course = {
-      id,
-      name: input.name,
-      menGroup: input.menGroup,
-      womenGroup: input.womenGroup,
-      webhookUrl: `https://registrations.example.app/api/webhooks/forms/${id}`,
-      participants: [],
+  async function handleCreateCourse(input: { name: string; menGroup: string; womenGroup: string }) {
+    try {
+      await api.createCourse({
+        name: input.name,
+        men_group_id: input.menGroup,
+        women_group_id: input.womenGroup,
+      })
+      setAddingCourse(false)
+      await loadCourses()
+      notify('تمت إضافة الدورة بنجاح')
+    } catch (err: any) {
+      notify(err.message || 'فشل إنشاء الدورة')
     }
-    setCourses((prev) => [course, ...prev])
-    setAddingCourse(false)
-    notify('تمت إضافة الدورة')
   }
 
-  function handleUpdateCourse(courseId: string, patch: Partial<Pick<Course, 'menGroup' | 'womenGroup'>>) {
+  async function handleUpdateCourse(courseId: string, patch: Partial<Pick<Course, 'menGroup' | 'womenGroup'>>) {
     setCourses((prev) => prev.map((c) => (c.id === courseId ? { ...c, ...patch } : c)))
+
+    try {
+      await api.updateCourse(courseId, {
+        ...(patch.menGroup !== undefined ? { men_group_id: patch.menGroup } : {}),
+        ...(patch.womenGroup !== undefined ? { women_group_id: patch.womenGroup } : {}),
+      })
+      notify('تم حفظ التعديلات')
+    } catch (err: any) {
+      notify(err.message || 'فشل حفظ التعديلات')
+      loadCourses()
+    }
   }
 
   function handleAddParticipant(courseId: string, participantId: string) {
