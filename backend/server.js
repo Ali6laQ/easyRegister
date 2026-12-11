@@ -1,27 +1,20 @@
 const express = require('express');
 const cors = require('cors');
-const db = require('./db');
-const whatsapp = require('./whatsapp');
+require('./db');
+require('./whatsapp');
+
+const whatsappRoutes = require('./routes/whatsapp');
+const coursesRoutes = require('./routes/courses');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get('/api/whatsapp/status', (req, res) => {
-    res.json(whatsapp.getStatus());
-});
-
-app.get('/api/whatsapp/groups', async (req, res) => {
-    try {
-        const groups = await whatsapp.getGroups();
-        res.json(groups);
-    } catch (error) {
-        res.status(500).json({ error: 'فشل في جلب القروبات' });
-    }
-});
+// توجيه كل رابط لملفه الخاص
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/courses', coursesRoutes);
 
 const PORT = 3001;
 app.listen(PORT, () => {
     console.log(`🚀 السيرفر شغال الآن على الرابط: http://localhost:${PORT}`);
 });
-
