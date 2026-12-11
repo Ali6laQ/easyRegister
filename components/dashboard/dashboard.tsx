@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { INITIAL_COURSES, type Course } from '@/lib/dashboard-data'
+import { type Course } from '@/lib/dashboard-data'
+import { api } from '@/lib/api'
 import { Header } from './header'
 import { BottomNav, Sidebar, type TabId } from './navigation'
 import { CoursesView } from './courses-view'
@@ -9,6 +10,19 @@ import { ParticipantsView } from './participants-view'
 import { AddCourseModal } from './add-course-modal'
 import { Modal } from './modal'
 import { WhatsAppPanel, type SafetySettings } from './whatsapp-panel'
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+
+function mapCourseFromServer(c: any): Course {
+  return {
+    id: String(c.id),
+    name: c.name,
+    menGroup: c.men_group_id || '',
+    womenGroup: c.women_group_id || '',
+    webhookUrl: `${API_URL}/api/webhook/${c.webhook_token}`,
+    participants: c.participants || [],
+  }
+}
 
 export function Dashboard() {
   const [tab, setTab] = useState<TabId>('courses')
@@ -87,11 +101,11 @@ export function Dashboard() {
         prev.map((c) =>
           c.id === courseId
             ? {
-                ...c,
-                participants: c.participants.map((p) =>
-                  p.id === participantId ? { ...p, status: 'added' } : p,
-                ),
-              }
+              ...c,
+              participants: c.participants.map((p) =>
+                p.id === participantId ? { ...p, status: 'added' } : p,
+              ),
+            }
             : c,
         ),
       )
